@@ -1,0 +1,31 @@
+=== SYSTEM HEALTH CHECK STARTED ===
+
+[Checking Dependencies]
+  [OK] flask
+  [OK] flask_socketio
+  [OK] numpy
+  [OK] pandas
+  [OK] joblib
+  [OK] mysql.connector
+  [OK] requests
+  [OK] influxdb_client
+  [OK] tensorflow
+
+[Checking Critical Files]
+  [OK] DLSycwh.py
+  [OK] rul_lstm_model.keras
+  [OK] scaler_features.gz
+  [OK] scaler_rul.gz
+  [OK] fault_library.json
+  [OK] dls_server/config.py
+  [OK] dls_server/tsdb_config.py
+
+[Checking Connections]
+  Connecting to MySQL (115.120.248.123)...
+  [OK] MySQL connection successful.
+  Connecting to InfluxDB (http://localhost:8086)...
+  [FAIL] InfluxDB ping failed.
+
+=== SUMMARY ===
+❌ System has ISSUES:
+  - InfluxDB not reachable

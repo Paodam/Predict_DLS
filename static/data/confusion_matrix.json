@@ -1,0 +1,421 @@
+{
+    "labels": [
+        "Bearing_Damage",
+        "Electrical_Fault",
+        "Gear_Wear",
+        "Healthy",
+        "Looseness",
+        "Misalignment",
+        "Oil_Leakage",
+        "Overheating",
+        "Rotor_Imbalance"
+    ],
+    "max_value": 273,
+    "points": [
+        {
+            "x": "Bearing_Damage",
+            "y": "Bearing_Damage",
+            "v": 164
+        },
+        {
+            "x": "Electrical_Fault",
+            "y": "Bearing_Damage",
+            "v": 0
+        },
+        {
+            "x": "Gear_Wear",
+            "y": "Bearing_Damage",
+            "v": 106
+        },
+        {
+            "x": "Healthy",
+            "y": "Bearing_Damage",
+            "v": 1
+        },
+        {
+            "x": "Looseness",
+            "y": "Bearing_Damage",
+            "v": 1
+        },
+        {
+            "x": "Misalignment",
+            "y": "Bearing_Damage",
+            "v": 5
+        },
+        {
+            "x": "Oil_Leakage",
+            "y": "Bearing_Damage",
+            "v": 1
+        },
+        {
+            "x": "Overheating",
+            "y": "Bearing_Damage",
+            "v": 0
+        },
+        {
+            "x": "Rotor_Imbalance",
+            "y": "Bearing_Damage",
+            "v": 0
+        },
+        {
+            "x": "Bearing_Damage",
+            "y": "Electrical_Fault",
+            "v": 0
+        },
+        {
+            "x": "Electrical_Fault",
+            "y": "Electrical_Fault",
+            "v": 252
+        },
+        {
+            "x": "Gear_Wear",
+            "y": "Electrical_Fault",
+            "v": 0
+        },
+        {
+            "x": "Healthy",
+            "y": "Electrical_Fault",
+            "v": 26
+        },
+        {
+            "x": "Looseness",
+            "y": "Electrical_Fault",
+            "v": 0
+        },
+        {
+            "x": "Misalignment",
+            "y": "Electrical_Fault",
+            "v": 0
+        },
+        {
+            "x": "Oil_Leakage",
+            "y": "Electrical_Fault",
+            "v": 0
+        },
+        {
+            "x": "Overheating",
+            "y": "Electrical_Fault",
+            "v": 0
+        },
+        {
+            "x": "Rotor_Imbalance",
+            "y": "Electrical_Fault",
+            "v": 0
+        },
+        {
+            "x": "Bearing_Damage",
+            "y": "Gear_Wear",
+            "v": 95
+        },
+        {
+            "x": "Electrical_Fault",
+            "y": "Gear_Wear",
+            "v": 0
+        },
+        {
+            "x": "Gear_Wear",
+            "y": "Gear_Wear",
+            "v": 167
+        },
+        {
+            "x": "Healthy",
+            "y": "Gear_Wear",
+            "v": 12
+        },
+        {
+            "x": "Looseness",
+            "y": "Gear_Wear",
+            "v": 3
+        },
+        {
+            "x": "Misalignment",
+            "y": "Gear_Wear",
+            "v": 1
+        },
+        {
+            "x": "Oil_Leakage",
+            "y": "Gear_Wear",
+            "v": 0
+        },
+        {
+            "x": "Overheating",
+            "y": "Gear_Wear",
+            "v": 0
+        },
+        {
+            "x": "Rotor_Imbalance",
+            "y": "Gear_Wear",
+            "v": 0
+        },
+        {
+            "x": "Bearing_Damage",
+            "y": "Healthy",
+            "v": 0
+        },
+        {
+            "x": "Electrical_Fault",
+            "y": "Healthy",
+            "v": 8
+        },
+        {
+            "x": "Gear_Wear",
+            "y": "Healthy",
+            "v": 4
+        },
+        {
+            "x": "Healthy",
+            "y": "Healthy",
+            "v": 265
+        },
+        {
+            "x": "Looseness",
+            "y": "Healthy",
+            "v": 1
+        },
+        {
+            "x": "Misalignment",
+            "y": "Healthy",
+            "v": 0
+        },
+        {
+            "x": "Oil_Leakage",
+            "y": "Healthy",
+            "v": 0
+        },
+        {
+            "x": "Overheating",
+            "y": "Healthy",
+            "v": 0
+        },
+        {
+            "x": "Rotor_Imbalance",
+            "y": "Healthy",
+            "v": 0
+        },
+        {
+            "x": "Bearing_Damage",
+            "y": "Looseness",
+            "v": 0
+        },
+        {
+            "x": "Electrical_Fault",
+            "y": "Looseness",
+            "v": 0
+        },
+        {
+            "x": "Gear_Wear",
+            "y": "Looseness",
+            "v": 2
+        },
+        {
+            "x": "Healthy",
+            "y": "Looseness",
+            "v": 3
+        },
+        {
+            "x": "Looseness",
+            "y": "Looseness",
+            "v": 228
+        },
+        {
+            "x": "Misalignment",
+            "y": "Looseness",
+            "v": 36
+        },
+        {
+            "x": "Oil_Leakage",
+            "y": "Looseness",
+            "v": 0
+        },
+        {
+            "x": "Overheating",
+            "y": "Looseness",
+            "v": 0
+        },
+        {
+            "x": "Rotor_Imbalance",
+            "y": "Looseness",
+            "v": 9
+        },
+        {
+            "x": "Bearing_Damage",
+            "y": "Misalignment",
+            "v": 2
+        },
+        {
+            "x": "Electrical_Fault",
+            "y": "Misalignment",
+            "v": 0
+        },
+        {
+            "x": "Gear_Wear",
+            "y": "Misalignment",
+            "v": 2
+        },
+        {
+            "x": "Healthy",
+            "y": "Misalignment",
+            "v": 0
+        },
+        {
+            "x": "Looseness",
+            "y": "Misalignment",
+            "v": 39
+        },
+        {
+            "x": "Misalignment",
+            "y": "Misalignment",
+            "v": 209
+        },
+        {
+            "x": "Oil_Leakage",
+            "y": "Misalignment",
+            "v": 0
+        },
+        {
+            "x": "Overheating",
+            "y": "Misalignment",
+            "v": 0
+        },
+        {
+            "x": "Rotor_Imbalance",
+            "y": "Misalignment",
+            "v": 26
+        },
+        {
+            "x": "Bearing_Damage",
+            "y": "Oil_Leakage",
+            "v": 0
+        },
+        {
+            "x": "Electrical_Fault",
+            "y": "Oil_Leakage",
+            "v": 0
+        },
+        {
+            "x": "Gear_Wear",
+            "y": "Oil_Leakage",
+            "v": 0
+        },
+        {
+            "x": "Healthy",
+            "y": "Oil_Leakage",
+            "v": 0
+        },
+        {
+            "x": "Looseness",
+            "y": "Oil_Leakage",
+            "v": 0
+        },
+        {
+            "x": "Misalignment",
+            "y": "Oil_Leakage",
+            "v": 0
+        },
+        {
+            "x": "Oil_Leakage",
+            "y": "Oil_Leakage",
+            "v": 267
+        },
+        {
+            "x": "Overheating",
+            "y": "Oil_Leakage",
+            "v": 9
+        },
+        {
+            "x": "Rotor_Imbalance",
+            "y": "Oil_Leakage",
+            "v": 0
+        },
+        {
+            "x": "Bearing_Damage",
+            "y": "Overheating",
+            "v": 0
+        },
+        {
+            "x": "Electrical_Fault",
+            "y": "Overheating",
+            "v": 0
+        },
+        {
+            "x": "Gear_Wear",
+            "y": "Overheating",
+            "v": 0
+        },
+        {
+            "x": "Healthy",
+            "y": "Overheating",
+            "v": 0
+        },
+        {
+            "x": "Looseness",
+            "y": "Overheating",
+            "v": 0
+        },
+        {
+            "x": "Misalignment",
+            "y": "Overheating",
+            "v": 0
+        },
+        {
+            "x": "Oil_Leakage",
+            "y": "Overheating",
+            "v": 5
+        },
+        {
+            "x": "Overheating",
+            "y": "Overheating",
+            "v": 273
+        },
+        {
+            "x": "Rotor_Imbalance",
+            "y": "Overheating",
+            "v": 0
+        },
+        {
+            "x": "Bearing_Damage",
+            "y": "Rotor_Imbalance",
+            "v": 0
+        },
+        {
+            "x": "Electrical_Fault",
+            "y": "Rotor_Imbalance",
+            "v": 0
+        },
+        {
+            "x": "Gear_Wear",
+            "y": "Rotor_Imbalance",
+            "v": 1
+        },
+        {
+            "x": "Healthy",
+            "y": "Rotor_Imbalance",
+            "v": 0
+        },
+        {
+            "x": "Looseness",
+            "y": "Rotor_Imbalance",
+            "v": 22
+        },
+        {
+            "x": "Misalignment",
+            "y": "Rotor_Imbalance",
+            "v": 55
+        },
+        {
+            "x": "Oil_Leakage",
+            "y": "Rotor_Imbalance",
+            "v": 0
+        },
+        {
+            "x": "Overheating",
+            "y": "Rotor_Imbalance",
+            "v": 0
+        },
+        {
+            "x": "Rotor_Imbalance",
+            "y": "Rotor_Imbalance",
+            "v": 200
+        }
+    ]
+}

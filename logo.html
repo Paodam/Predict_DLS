@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>机械设备实时状态监测 (V4.3 - AI 助手)</title>
+    <link href="/static/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/main.css" rel="stylesheet">
+    <script src="/static/js/tailwind.js" defer></script>
+    <script src="/static/js/chart.js" defer></script>
+    <script src="/static/js/chartjs-chart-matrix.min.js" defer></script>
+    <script src="/static/js/socket.io.min.js" defer></script>
+    <script src="/static/js/showdown.min.js" defer></script>
+    <script src="/static/js/gauge.min.js" defer></script>
+    <script src="/static/js/app.js" defer></script>
+
+    <style>
+        #intro-overlay {
+            position: fixed;
+            inset: 0;
+            background: #0f172a;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden
+        }
+
+        .loading-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px
+        }
+
+        .loading-text {
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", sans-serif;
+            font-weight: 800;
+            letter-spacing: .08em;
+            font-size: clamp(22px, 5vw, 42px);
+            background: linear-gradient(90deg, #60a5fa, #22d3ee, #34d399, #f59e0b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0 0 6px rgba(56, 189, 248, .35));
+            animation: textGlow 1.8s ease-in-out infinite
+        }
+
+        @keyframes textGlow {
+            0% {
+                filter: drop-shadow(0 0 6px rgba(56, 189, 248, .35))
+            }
+
+            50% {
+                filter: drop-shadow(0 0 14px rgba(56, 189, 248, .7))
+            }
+
+            100% {
+                filter: drop-shadow(0 0 6px rgba(56, 189, 248, .35))
+            }
+        }
+
+        .bars {
+            display: flex;
+            gap: 6px;
+            height: 10px
+        }
+
+        .bar {
+            width: 12px;
+            border-radius: 8px;
+            background: linear-gradient(180deg, #60a5fa, #22d3ee);
+            animation: barWave 1.2s ease-in-out infinite
+        }
+
+        .bar:nth-child(2) {
+            animation-delay: .1s
+        }
+
+        .bar:nth-child(3) {
+            animation-delay: .2s
+        }
+
+        .bar:nth-child(4) {
+            animation-delay: .3s
+        }
+
+        .bar:nth-child(5) {
+            animation-delay: .4s
+        }
+
+        @keyframes barWave {
+            0% {
+                height: 10px;
+                opacity: .7
+            }
+
+            50% {
+                height: 34px;
+                opacity: 1
+            }
+
+            100% {
+                height: 10px;
+                opacity: .7
+            }
+        }
+
+        .brand-logo {
+            width: clamp(120px, 18vw, 240px);
+            height: auto;
+            filter: drop-shadow(0 0 12px rgba(96, 165, 250, .55));
+        }
+
+        .fadeOut {
+            animation: fadeOut .6s ease forwards
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                visibility: hidden
+            }
+        }
+    </style>
+
+</head>
+
+<body class="flex h-screen bg-slate-800 text-gray-300">
+
+    <div id="intro-overlay">
+        <div class="loading-wrap">
+            <img src="/static/得鹿山纯白.png" alt="Delu Logo" class="brand-logo">
+            <div class="loading-text">Delu Agent loading...</div>
+            <div class="bars">
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <aside class="w-64 bg-slate-700 text-white flex flex-col p-4 shadow-lg border-r border-blue-500/20">
+        <div class="mb-6">
+            <img src="/static/得鹿山纯白.png" alt="得鹿山 AGENT Logo" class="w-48 mx-auto">
+        </div>
+        <nav>
+            <ul id="sidebar-nav">
+                <li class="mb-2">
+                    <a href="#" data-page="monitoring"
+                        class="flex items-center p-3 rounded-lg bg-blue-600 text-white shadow-lg shadow-blue-500/30">
+                        <i class="fas fa-tachometer-alt w-6 text-center"></i>
+                        <span class="ml-3">设备监测</span>
+                    </a>
+                </li>
+                <!-- New Workshop Overview Link -->
+                <li class="mb-2">
+                    <a href="/workshop_overview"
+                        class="flex items-center p-3 rounded-lg hover:bg-slate-600 transition-colors">
+                        <i class="fas fa-building w-6 text-center"></i>
+                        <span class="ml-3">车间概览</span>
+                    </a>
+                </li>
+                <!-- New Thumbnail Link -->
+                <li class="mb-2 hidden">
+                    <a href="/device_overview"
+                        class="flex items-center p-3 rounded-lg hover:bg-slate-600 transition-colors">
+                        <i class="fas fa-th-large w-6 text-center"></i>
+                        <span class="ml-3">设备缩略图</span>
+                    </a>
+                </li>
+                <li class="mb-2">
+                    <a href="#" data-page="analysis"
+                        class="flex items-center p-3 rounded-lg hover:bg-slate-600 transition-colors">
+                        <i class="fas fa-chart-bar w-6 text-center"></i>
+                        <span class="ml-3">统计分析</span>
+                    </a>
+                </li>
+                <li class="mb-2">
+                    <a href="#" data-page="visualization"
+                        class="flex items-center p-3 rounded-lg hover:bg-slate-600 transition-colors">
+                        <i class="fas fa-project-diagram w-6 text-center"></i>
+                        <span class="ml-3">模型可视化</span>
+                    </a>
+                </li>
+                <li class="mb-2">
+                    <a href="#" data-page="config"
+                        class="flex items-center p-3 rounded-lg hover:bg-slate-600 transition-colors">
+                        <i class="fas fa-cog w-6 text-center"></i>
+                        <span class="ml-3">系统配置</span>
+                    </a>
+                </li>
+                <li class="mb-2">
+                    <a href="#" data-page="history"
+                        class="flex items-center p-3 rounded-lg hover:bg-slate-600 transition-colors">
+                        <i class="fas fa-history w-6 text-center"></i>
+                        <span class="ml-3">历史记录</span>
+                    </a>
+                </li>
+                <li class="mb-2">
+                    <a href="#" data-page="fault-library"
+                        class="flex items-center p-3 rounded-lg hover:bg-slate-600 transition-colors">
+                        <i class="fas fa-book w-6 text-center"></i>
+                        <span class="ml-3">故障库</span>
+                    </a>
+                </li>
+                <li class="mb-2">
+                    <a href="#" data-page="ai-assistant"
+                        class="flex items-center p-3 rounded-lg hover:bg-slate-600 transition-colors">
+                        <i class="fas fa-magic w-6 text-center"></i>
+                        <span class="ml-3">AI 智能助手</span>
+                    </a>
+                </li>
+
+                <li class="mb-2">
+                    <a href="#" data-page="traceability"
+                        class="flex items-center p-3 rounded-lg hover:bg-slate-600 transition-colors">
+                        <i class="fas fa-sitemap w-6 text-center"></i>
+                        <span class="ml-3">产品溯源</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="mt-auto text-center text-gray-400 text-sm">
+            <p>V4.3 (AI 助手)</p>
+            <p>&copy; 2025 实时系统</p>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col p-6">
+
+        <div id="page-monitoring" class="page-content flex-1 flex flex-col overflow-y-auto">
+            <header class="mb-6">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-3xl font-bold text-white">设备实时监测</h2>
+                        <p class="text-gray-400">正在监控车间设备: <strong id="current-device-id"
+                                class="text-blue-400">DLS-001</strong></p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <label for="device-selector" class="text-sm font-medium text-gray-300">切换设备:</label>
+                        <select id="device-selector"
+                            class="p-2 border rounded-md bg-slate-600 border-slate-500 text-white text-sm shadow-sm">
+                            <option value="DLS-001">DLS-001 (在线)</option>
+                            <option value="DLS-002">DLS-002 (在线)</option>
+                            <option value="DLS-003">DLS-003 (在线)</option>
+                            <option value="DLS-004">DLS-004 (离线)</option>
+                            <option value="DLS-005">DLS-005 (离线)</option>
+                            <option value="DLS-006">DLS-006 (离线)</option>
+                            <option value="DLS-007">DLS-007 (离线)</option>
+                            <option value="DLS-008">DLS-008 (离线)</option>
+                        </select>
+                    </div>
+                </div>
+                <div
+                    class="flex items-center space-x-4 text-sm text-gray-400 mt-4 border-t border-b border-gray-700 py-2">
+                    <span>连接状态:
+                        <span id="conn-status" class="fas fa-circle text-gray-500"></span>
+                        <span id="conn-status-text">未连接</span>
+                    </span>
+                    <span>|</span>
+                    <span>最后更新于: <span id="last-update" class="font-semibold">尚未更新</span></span>
+                </div>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 fault-card">
+                <div
+                    class="bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-4 rounded-lg shadow-xl shadow-blue-600/10 flex items-center">
+                    <i class="fas fa-boxes text-3xl text-blue-400"></i>
+                    <div class="ml-4">
+                        <span class="block text-sm text-gray-400">设备总数</span>
+                        <span class="block text-2xl font-bold text-white">100</span>
+                    </div>
+                </div>
+                <div
+                    class="bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-4 rounded-lg shadow-xl shadow-blue-600/10 flex items-center">
+                    <i class="fas fa-signal text-3xl text-green-400"></i>
+                    <div class="ml-4">
+                        <span class="block text-sm text-gray-400">在线设备</span>
+                        <span class="block text-2xl font-bold text-white">1</span>
+                    </div>
+                </div>
+                <div id="alarm-count-card"
+                    class="bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-4 rounded-lg shadow-xl shadow-blue-600/10 flex items-center transition-all">
+                    <i id="alarm-count-icon" class="fas fa-exclamation-triangle text-3xl text-gray-500"></i>
+                    <div class="ml-4">
+                        <span class="block text-sm text-gray-400">今日报警</span>
+                        <span id="alarm-count-text" class="block text-2xl font-bold text-white">0</span>
+                    </div>
+                </div>
+                <div
+                    class="bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-4 rounded-lg shadow-xl shadow-blue-600/10 flex items-center">
+                    <i class="fas fa-plug text-3xl text-gray-500"></i>
+                    <div class="ml-4">
+                        <span class="block text-sm text-gray-400">接入总设备</span>
+                        <span class="block text-2xl font-bold text-white">1</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 flex flex-col gap-6 fault-card" style="animation-delay: 0.1s;">
+                    <div
+                        class="bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-6 rounded-lg shadow-xl shadow-blue-600/10">
+                        <h3 class="text-xl font-semibold mb-4 text-white" id="device-features-title">设备 <span
+                                id="device-features-id">DLS-001</span>: 实时特征值</h3>
+
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div id="card-rms"
+                                class="p-4 rounded-lg bg-slate-800/50 border border-slate-600 text-center shadow-lg transition-all duration-300">
+                                <span class="text-sm text-blue-300 block">RMS 振动</span>
+                                <span id="value-rms" class="text-3xl font-bold text-white my-1 block">---</span>
+                                <span class="text-xs text-gray-400">mm/s</span>
+                            </div>
+                            <div id="card-kurtosis"
+                                class="p-4 rounded-lg bg-slate-800/50 border border-slate-600 text-center shadow-lg transition-all duration-300">
+                                <span class="text-sm text-yellow-300 block">峭度</span>
+                                <span id="value-kurtosis" class="text-3xl font-bold text-white my-1 block">---</span>
+                                <span class="text-xs text-gray-400">(无单位)</span>
+                            </div>
+                            <div id="card-temp"
+                                class="p-4 rounded-lg bg-slate-800/50 border border-slate-600 text-center shadow-lg transition-all duration-300">
+                                <span class="text-sm text-red-300 block">温度</span>
+                                <span id="value-temp" class="text-3xl font-bold text-white my-1 block">---</span>
+                                <span class="text-xs text-gray-400">°C</span>
+                            </div>
+                            <div id="card-voltage"
+                                class="p-4 rounded-lg bg-slate-800/50 border border-slate-600 text-center shadow-lg transition-all duration-300">
+                                <span class="text-sm text-green-300 block">电压</span>
+                                <span id="value-voltage" class="text-3xl font-bold text-white my-1 block">---</span>
+                                <span class="text-xs text-gray-400">V</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 p-4 rounded-lg" id="status-banner">
+                            <p class="text-lg font-semibold text-center" id="status-text">正在初始化...</p>
+                            <p class="text-sm text-center" id="status-confidence"></p>
+                        </div>
+                    </div>
+
+                    <div
+                        class="flex-1 bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-6 rounded-lg shadow-xl shadow-blue-600/10 flex flex-col">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-xl font-semibold text-white">实时监控日志</h3>
+                            <div class="flex space-x-2">
+                                <button id="log-pause"
+                                    class="px-2 py-1 text-xs font-medium rounded bg-slate-600 text-white hover:bg-slate-500"><i
+                                        class="fas fa-pause mr-1"></i> 暂停滚动</button>
+                            </div>
+                        </div>
+                        <div id="log-panel"
+                            class="log-panel flex-1 bg-slate-800/70 backdrop-blur-sm text-white font-mono text-sm p-4 rounded-md overflow-y-auto">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-6 rounded-lg shadow-xl shadow-blue-600/10 flex flex-col fault-card"
+                    style="animation-delay: 0.2s;">
+                    <h3 class="text-xl font-semibold mb-4 text-white">智能诊断与预测</h3>
+
+                    <div class="bg-slate-600/50 p-4 rounded-lg shadow-inner mb-6">
+                        <h4 class="text-lg font-semibold mb-3 text-white">健康度 & RUL 预测 (LSTM)</h4>
+                        <div class="flex items-center justify-center space-x-4">
+                            <div class="flex flex-col items-center">
+                                <span class="text-sm text-gray-400">剩余使用寿命 (RUL)</span>
+                                <span id="rul-value" class="text-4xl font-bold text-blue-400">---</span>
+                                <span class="text-sm text-gray-400">周期</span>
+                            </div>
+                            <div class="flex-1">
+                                <span class="text-sm text-gray-400">健康度指数</span>
+                                <div class="w-full bg-slate-500 rounded-full h-4 mt-1">
+                                    <div id="health-bar"
+                                        class="bg-blue-500 h-4 rounded-full transition-all duration-500"
+                                        style="width: 0%;"></div>
+                                </div>
+                                <span id="health-percent"
+                                    class="text-sm font-semibold text-gray-300 text-right block mt-1">N/A</span>
+                            </div>
+                        </div>
+                        <p id="rul-status-text" class="text-xs text-gray-500 mt-3 text-center">注：RUL预测模块等待数据接入。</p>
+                    </div>
+
+                    <div id="alarm-card"
+                        class="hidden p-4 rounded-lg bg-red-900/50 border border-red-600 mb-4 transition-all">
+                        <div class="flex items-center">
+                            <i class="fas fa-exclamation-circle text-3xl text-red-500 animate-pulse-red"></i>
+                            <div class="ml-3">
+                                <h4 class="text-lg font-bold text-red-200">!!! 警报 !!!</h4>
+                                <p id="alarm-message" class="text-red-300"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="healthy-card"
+                        class="p-4 rounded-lg bg-green-900/50 border border-green-600 mb-4 transition-all">
+                        <div class="flex items-center">
+                            <i class="fas fa-check-circle text-3xl text-green-500"></i>
+                            <div class="ml-3">
+                                <h4 class="text-lg font-bold text-green-200">状态正常</h4>
+                                <p class="text-green-300">设备运行平稳，未达到预警阈值。</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="diagnosis-panel" class="flex-1 overflow-y-auto pr-2">
+                        <h4 class="text-md font-semibold text-gray-300 mb-2">SVM 诊断建议:</h4>
+                        <ul id="diagnosis-list" class="list-disc list-inside space-y-2 text-gray-200">
+                            <li id="diagnosis-placeholder" class="text-gray-500">暂无诊断建议。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-analysis" class="page-content hidden flex-1 flex-col overflow-y-auto">
+            <header class="mb-6">
+                <h2 class="text-3xl font-bold text-white">统计分析</h2>
+                <div class="flex justify-between items-center mt-2 border-t border-gray-700 pt-4">
+                    <p class="text-gray-400">查看设备 DLS-001 的实时数据趋势与历史回溯</p>
+                    <div class="flex space-x-2 items-center">
+                        <input type="datetime-local" id="start-time"
+                            class="p-2 border rounded-md bg-slate-600 border-slate-500 text-white text-sm shadow-sm"
+                            disabled>
+                        <span class="text-gray-400">至</span>
+                        <input type="datetime-local" id="end-time"
+                            class="p-2 border rounded-md bg-slate-600 border-slate-500 text-white text-sm shadow-sm"
+                            disabled>
+                        <button id="query-history-btn"
+                            class="px-3 py-2 bg-blue-600 text-white rounded-md text-sm shadow-lg shadow-blue-500/30 hover:bg-blue-700 disabled:opacity-50"
+                            disabled>
+                            <i class="fas fa-search mr-1"></i> 查询历史
+                        </button>
+
+                        <button id="return-realtime-btn"
+                            class="px-3 py-2 bg-green-600 text-white rounded-md text-sm shadow-lg shadow-green-500/30 hover:bg-green-700 hidden">
+                            <i class="fas fa-play mr-1"></i> 返回实时
+                        </button>
+
+                    </div>
+                </div>
+            </header>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-6 rounded-lg shadow-xl shadow-blue-600/10 fault-card"
+                    style="animation-delay: 0.05s;">
+                    <h3 class="text-xl font-semibold mb-4 text-white">RMS 实时趋势</h3>
+                    <div class="h-64 md:h-80">
+                        <canvas id="rmsChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-6 rounded-lg shadow-xl shadow-blue-600/10 fault-card"
+                    style="animation-delay: 0.1s;">
+                    <h3 class="text-xl font-semibold mb-4 text-white">峭度 实时趋势</h3>
+                    <div class="h-64 md:h-80">
+                        <canvas id="kurtosisChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-6 rounded-lg shadow-xl shadow-blue-600/10 fault-card"
+                    style="animation-delay: 0.15s;">
+                    <h3 class="text-xl font-semibold mb-4 text-white">温度 实时趋势</h3>
+                    <div class="h-64 md:h-80">
+                        <canvas id="tempChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-6 rounded-lg shadow-xl shadow-blue-600/10 fault-card"
+                    style="animation-delay: 0.2s;">
+                    <h3 class="text-xl font-semibold mb-4 text-white">电压 实时趋势</h3>
+                    <div class="h-64 md:h-80">
+                        <canvas id="voltageChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-visualization" class="page-content hidden flex-1 flex-col overflow-y-auto">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                <div class="bg-slate-700/60 ... flex flex-col ...">
+                    <h3 class="text-xl font-semibold mb-4 text-white">故障类型混淆矩阵</h3>
+                    <div
+                        class="flex-1 flex items-center justify-center p-4 border rounded-lg bg-slate-800/50 border-slate-600 min-h-[300px] md:min-h-[400px]">
+                        <canvas id="confusionMatrixChart"></canvas>
+                    </div>
+                    <p class="text-sm text-gray-300 mt-4">
+                        <strong>含义:</strong>
+                        此图展示了模型在测试集上的混淆矩阵。对角线代表正确预测的样本。
+                        <br>
+                        <strong>结论:</strong>
+                        数据点集中在对角线上，表明模型在所有类别上都表现出高准确性。
+                    </p>
+                </div>
+
+                <div class="bg-slate-700/60 ... flex flex-col ...">
+                    <h3 class="text-xl font-semibold mb-4 text-white">LSTM预测模型训练过程</h3>
+                    <div
+                        class="flex-1 flex items-center justify-center p-4 border rounded-lg bg-slate-800/50 border-slate-600 min-h-[300px] md:min-h-[400px]">
+                        <canvas id="trainingLossChart"></canvas>
+                    </div>
+                    <p class="text-sm text-gray-300 mt-4">
+                        <strong>含义:</strong>
+                        此图展示了 RUL 预测模型在训练过程中的损失变化。
+                        <br>
+                        <strong>结论:</strong>
+                        训练损失（蓝线）和验证损失（橙线）都迅速下降并收敛，且验证集损失未上升，表明模型训练良好，没有过拟合。
+                    </p>
+                </div>
+
+                <div class="bg-slate-700/60 ... flex flex-col ...">
+                    <h3 class="text-xl font-semibold mb-4 text-white">LSTM预测拟合效果 </h3>
+                    <div
+                        class="flex-1 flex items-center justify-center p-4 border rounded-lg bg-slate-800/50 border-slate-600 min-h-[300px] md:min-h-[400px]">
+                        <canvas id="rulFitChart"></canvas>
+                    </div>
+                    <p class="text-sm text-gray-300 mt-4">
+                        <strong>含义:</strong>
+                        此图展示了模型在该设备生命周期内的预测效果。
+                        <br>
+                        <strong>结论:</strong>
+                        模型的预测（红虚线）能非常准确地跟踪真实的 RUL 下降趋势（蓝线），证明了模型在连续预测任务上的高度拟合能力。
+                    </p>
+                </div>
+
+                <div class="bg-slate-700/60 ... flex flex-col ...">
+                    <h3 class="text-xl font-semibold mb-4 text-white">预测值 vs 真实值 </h3>
+                    <div
+                        class="flex-1 flex items-center justify-center p-4 border rounded-lg bg-slate-800/50 border-slate-600 min-h-[300px] md:min-h-[400px]">
+                        <canvas id="rulScatterChart"></canvas>
+                    </div>
+                    <p class="text-sm text-gray-300 mt-4">
+                        <strong>含义:</strong>
+                        此图是 RUL 预测模型的回归散点图。X轴为真实 RUL，Y轴为预测 RUL。
+                        <br>
+                        <strong>结论:</strong>
+                        数据点（蓝色散点）紧密地聚集在理想的“y=x”（红虚线）周围，表明模型的总体预测精度很高。
+                    </p>
+                </div>
+
+            </div>
+        </div>
+
+        <div id="page-config" class="page-content hidden flex-1 flex-col overflow-y-auto">
+            <header class="mb-6">
+                <h2 class="text-3xl font-bold text-white">系统配置</h2>
+                <p class="text-gray-400">管理设备 DLS-001 的报警阈值和通知</p>
+            </header>
+            <div
+                class="bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-6 rounded-lg shadow-xl shadow-blue-600/10 max-w-2xl mx-auto fault-card">
+                <form id="config-form">
+                    <div class="space-y-6">
+                        <fieldset>
+                            <legend class="text-lg font-semibold text-white mb-4">报警阈值设置 (AI模型置信度 > 90% 时触发)</legend>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="rms-threshold" class="block text-sm font-medium text-gray-300">RMS 阈值
+                                        (>) </label>
+                                    <input type="number" step="0.01" id="rms-threshold" value="0.25"
+                                        class="mt-1 block w-full px-3 py-2 bg-slate-600 border border-slate-500 text-white rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                <div>
+                                    <label for="kurtosis-threshold" class="block text-sm font-medium text-gray-300">峭度
+                                        阈值 (>) </label>
+                                    <input type="number" step="0.1" id="kurtosis-threshold" value="4.0"
+                                        class="mt-1 block w-full px-3 py-2 bg-slate-600 border border-slate-500 text-white rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                <div>
+                                    <label for="temp-threshold" class="block text-sm font-medium text-gray-300">温度 阈值
+                                        (°C) (>) </label>
+                                    <input type="number" step="0.1" id="temp-threshold" value="55.0"
+                                        class="mt-1 block w-full px-3 py-2 bg-slate-600 border border-slate-500 text-white rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                            </div>
+                        </fieldset>
+
+                        <fieldset>
+                            <legend class="text-lg font-semibold text-white mb-4">通知设置</legend>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm font-medium text-gray-300">开启钉钉 (PushPlus) 通知</span>
+                                    <button type="button" id="notification-toggle-btn"
+                                        class="relative inline-flex items-center h-6 rounded-full w-11 transition-colors duration-200 ease-in-out bg-blue-600"
+                                        aria-checked="true">
+                                        <span
+                                            class="inline-block w-4 h-4 transform translate-x-6 bg-white rounded-full transition-transform duration-200 ease-in-out"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </fieldset>
+                    </div>
+
+                    <div class="mt-8 pt-5 border-t border-gray-700">
+                        <button type="submit" id="save-config-btn"
+                            class="w-full px-4 py-2 bg-blue-600 text-white font-semibold rounded-md shadow-lg shadow-blue-500/30 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
+                            保存设置
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="page-history" class="page-content hidden flex-1 flex-col overflow-y-auto">
+
+            <header class="mb-6">
+                <h2 class="text-3xl font-bold text-white">历史记录</h2>
+                <p class="text-gray-400">查看、筛选和分页浏览设备 DLS-001 的历史报警与事件</p>
+
+                <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                    <div class="bg-slate-600/50 p-4 rounded-lg shadow-inner border border-slate-600">
+                        <h4 class="text-lg font-semibold text-white mb-3">日志导出 (Excel)</h4>
+                        <div class="flex flex-wrap items-center gap-4">
+                            <div>
+                                <label for="export-start-date"
+                                    class="block text-sm font-medium text-gray-300">开始日期</label>
+                                <input type="date" id="export-start-date"
+                                    class="mt-1 p-2 border rounded-md bg-slate-600 border-slate-500 text-white text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label for="export-end-date"
+                                    class="block text-sm font-medium text-gray-300">结束日期</label>
+                                <input type="date" id="export-end-date"
+                                    class="mt-1 p-2 border rounded-md bg-slate-600 border-slate-500 text-white text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="pt-6">
+                                <button id="export-logs-btn"
+                                    class="px-4 py-2 bg-green-600 text-white font-semibold rounded-md shadow-lg shadow-green-500/30 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-all disabled:opacity-50">
+                                    <i class="fas fa-file-excel mr-2"></i>导出 Excel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-600/50 p-4 rounded-lg shadow-inner border border-slate-600">
+                        <h4 class="text-lg font-semibold text-white mb-3">手动提报故障日志</h4>
+                        <form id="manual-log-form" class="flex items-end gap-4">
+                            <div class="flex-1">
+                                <label for="manual-fault-code"
+                                    class="block text-sm font-medium text-gray-300">故障类型</label>
+                                <select id="manual-fault-code"
+                                    class="mt-1 block w-full px-3 py-2 bg-slate-600 border border-slate-500 text-white rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                                    <option value="">-- 请选择 --</option>
+                                    <option value="F001">F001 - 轴承损坏</option>
+                                    <option value="F002">F002 - 齿轮磨损</option>
+                                    <option value="F003">F003 - 转子不平衡</option>
+                                    <option value="F004">F004 - 电机过热</option>
+                                    <option value="F005">F005 - 轴系不对中</option>
+                                    <option value="F006">F006 - 电气故障</option>
+                                    <option value="F007">F007 - 地基松动</option>
+                                    <option value="F008">F008 - 润滑失效</option>
+                                    <option value="OTHER">OTHER - 其他</option>
+                                </select>
+                            </div>
+                            <div class="flex-1">
+                                <label for="manual-fault-description"
+                                    class="block text-sm font-medium text-gray-300">描述</label>
+                                <input type="text" id="manual-fault-description"
+                                    class="mt-1 block w-full px-3 py-2 bg-slate-600 border border-slate-500 text-white rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                    placeholder="例如：现场异响">
+                            </div>
+                            <button type="submit" id="manual-log-submit-btn"
+                                class="px-4 py-2 h-10 bg-blue-600 text-white font-semibold rounded-md shadow-lg shadow-blue-500/30 hover:bg-blue-700 transition-colors">
+                                提交
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </header>
+
+            <div id="history-filter-bar"
+                class="bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-4 rounded-lg shadow-xl shadow-blue-600/10 mb-6 fault-card">
+                <div class="flex flex-wrap items-end gap-4">
+                    <div>
+                        <label for="filter-start-date" class="block text-sm font-medium text-gray-300">开始日期</label>
+                        <input type="date" id="filter-start-date"
+                            class="mt-1 p-2 border rounded-md bg-slate-600 border-slate-500 text-white text-sm shadow-sm">
+                    </div>
+                    <div>
+                        <label for="filter-end-date" class="block text-sm font-medium text-gray-300">结束日期</label>
+                        <input type="date" id="filter-end-date"
+                            class="mt-1 p-2 border rounded-md bg-slate-600 border-slate-500 text-white text-sm shadow-sm">
+                    </div>
+                    <div>
+                        <label for="filter-fault-code" class="block text-sm font-medium text-gray-300">故障代码</label>
+                        <select id="filter-fault-code"
+                            class="mt-1 p-2 border rounded-md bg-slate-600 border-slate-500 text-white text-sm shadow-sm w-48">
+                            <option value="">-- 所有代码 --</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center pt-8">
+                        <input type="checkbox" id="filter-alarm-only"
+                            class="h-4 w-4 bg-slate-600 border-slate-500 text-blue-600 rounded focus:ring-blue-500"
+                            checked>
+                        <label for="filter-alarm-only" class="ml-2 text-sm font-medium text-gray-300">仅显示故障/报警</label>
+                    </div>
+                    <div class="ml-auto flex gap-2 pt-6">
+                        <button id="clear-history-filter-btn"
+                            class="px-4 py-2 bg-slate-600 text-white rounded-md hover:bg-slate-500">
+                            <i class="fas fa-times mr-1"></i> 重置
+                        </button>
+                        <button id="apply-history-filter-btn"
+                            class="px-4 py-2 bg-blue-600 text-white font-semibold rounded-md shadow-lg shadow-blue-500/30 hover:bg-blue-700">
+                            <i class="fas fa-filter mr-1"></i> 应用筛选
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-6 rounded-lg shadow-xl
+            shadow-blue-600/10 fault-card">
+                <div class="overflow-x-auto overflow-y-auto max-h-[70vh]">
+                    <table class="min-w-full divide-y divide-slate-600">
+                        <thead class="bg-slate-600/50">
+                            <tr>
+                                <th scope="col"
+                                    class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                                    时间</th>
+                                <th scope="col"
+                                    class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                                    设备</th>
+                                <th scope="col"
+                                    class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                                    状态</th>
+
+                                <th scope="col"
+                                    class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                                    确认状态</th>
+                                <th scope="col"
+                                    class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                                    详情</th>
+                                <th scope="col"
+                                    class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                                    操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-600" id="history-table-body">
+
+                            <tr>
+                                <td colspan="6" class="text-center p-8 text-gray-500">
+                                    <i class="fas fa-spinner fa-spin text-2xl"></i>
+                                    <p class="mt-2">正在加载历史记录...</p>
+                                </td>
+                            </tr>
+
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="history-pagination-bar"
+                    class="flex justify-between items-center mt-4 pt-4 border-t border-slate-600">
+                    <span id="history-page-info" class="text-sm text-gray-400">第 0 页 / 共 0 页 (0 条记录)</span>
+                    <div class="flex gap-2">
+                        <button id="history-prev-btn"
+                            class="px-4 py-2 bg-slate-600 text-white rounded-md hover:bg-slate-500 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fas fa-arrow-left mr-1"></i> 上一页
+                        </button>
+                        <button id="history-next-btn"
+                            class="px-4 py-2 bg-slate-600 text-white rounded-md hover:bg-slate-500 disabled:opacity-50 disabled:cursor-not-allowed">
+                            下一页 <i class="fas fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-fault-library" class="page-content hidden flex-1 flex-col overflow-y-auto">
+            <header class="mb-6">
+                <h2 class="text-3xl font-bold text-white">得鹿山技术故障库</h2>
+                <p class="text-gray-400">详细记录8种核心故障类型、编号及标准应对预案</p>
+            </header>
+            <div id="fault-library-container" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                <div id="fault-library-loading" class="col-span-2 text-center py-10">
+                    <i class="fas fa-spinner fa-spin text-3xl text-blue-400"></i>
+                    <p class="mt-2 text-gray-400">正在加载故障库...</p>
+                </div>
+
+            </div>
+        </div>
+
+        <div id="page-ai-assistant" class="page-content hidden flex-1 flex flex-col overflow-y-auto">
+            <header class="mb-6">
+                <h2 class="text-3xl font-bold text-white">AI 智能助手</h2>
+                <p class="text-gray-400">向“得鹿山智能诊断助手”提问，获取设备状态的实时解答</p>
+            </header>
+
+            <div
+                class="flex-1 flex flex-col bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-6 rounded-lg shadow-xl shadow-blue-600/10 fault-card">
+
+                <div id="ai-chat-history" class="flex-1 overflow-y-auto p-4 bg-slate-800/70 rounded-lg mb-4 space-y-4">
+                    <div class="chat-message-ai">
+                        <div class="flex items-start space-x-3">
+                            <span
+                                class="flex-shrink-0 w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center">
+                                <i class="fas fa-magic text-white"></i>
+                            </span>
+                            <div class="bg-slate-600 p-3 rounded-lg rounded-tl-none shadow">
+                                <p class="text-sm text-gray-200">
+                                    您好！我是"得鹿山智能诊断助手"。您可以问我关于当前设备（<span id="ai-device-id">DLS-001</span>）的任何问题，例如：
+                                <ul class="list-disc list-inside mt-2 text-sm text-gray-300">
+                                    <li>设备现在怎么样？</li>
+                                    <li>为什么今天会报警？</li>
+                                    <li>RUL 预测是多少？</li>
+                                </ul>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="ai-chat-form" class="flex items-center space-x-3">
+                    <input type="text" id="ai-chat-input"
+                        class="flex-1 px-4 py-3 bg-slate-600 border border-slate-500 text-white rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="请输入您的问题..." autocomplete="off">
+                    <button type="submit" id="ai-chat-send-btn"
+                        class="px-5 py-3 bg-blue-600 text-white font-semibold rounded-lg shadow-lg shadow-blue-500/30 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div id="page-traceability" class="page-content hidden flex-1 flex flex-col overflow-y-auto">
+            <header class="mb-6">
+                <h2 class="text-3xl font-bold text-white">产品质量溯源</h2>
+                <p class="text-gray-400">输入产品批次号 (Batch ID) 查询其完整的生产工序及设备状态日志</p>
+            </header>
+
+            <div
+                class="bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-4 rounded-lg shadow-xl mb-6 fault-card">
+                <form id="trace-form" class="flex items-center space-x-3">
+
+                    <select id="trace-batch-id-input"
+                        class="flex-1 px-4 py-3 bg-slate-600 border border-slate-500 text-white rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+                        <option value="" disabled selected>-- 请选择一个批次号进行溯源 --</option>
+
+                        <optgroup label="A100 系列 (2025-W45)">
+                            <option value="LOT-2025W45-A100-01">LOT-2025W45-A100-01</option>
+                            <option value="LOT-2025W45-A100-02">LOT-2025W45-A100-02</option>
+                            <option value="LOT-2025W45-A100-03">LOT-2025W45-A100-03</option>
+                            <option value="LOT-2025W45-A100-04">LOT-2025W45-A100-04</option>
+                            <option value="LOT-2025W45-A100-05">LOT-2025W45-A100-05</option>
+                            <option value="LOT-2025W45-A100-06">LOT-2025W45-A100-06</option>
+                        </optgroup>
+
+                        <optgroup label="A200 系列 (2025-W45)">
+                            <option value="LOT-2025W45-A200-01">LOT-2025W45-A200-01</option>
+                            <option value="LOT-2025W45-A200-02">LOT-2025W45-A200-02</option>
+                            <option value="LOT-2025W45-A200-03">LOT-2025W45-A200-03</option>
+                            <option value="LOT-2025W45-A200-04">LOT-2025W45-A200-04</option>
+                        </optgroup>
+
+                        <optgroup label="V32 系列 (2025-W45)">
+                            <option value="LOT-2025W45-V32-01">LOT-2025W45-V32-01</option>
+                            <option value="LOT-2025W45-V32-02">LOT-2025W45-V32-02</option>
+                            <option value="LOT-2025W45-V32-03">LOT-2025W45-V32-03</option>
+                        </optgroup>
+
+                        <optgroup label="组件 (2025-W45)">
+                            <option value="LOT-2025W45-HOUS-01">LOT-2025W45-HOUS-01</option>
+                            <option value="LOT-2025W45-HOUS-02">LOT-2025W45-HOUS-02</option>
+                            <option value="LOT-2025W45-ROTOR-01">LOT-2025W45-ROTOR-01</option>
+                            <option value="LOT-2025W45-ROTOR-02">LOT-2025W45-ROTOR-02</option>
+                        </optgroup>
+
+                        <optgroup label="2025-W46 周">
+                            <option value="LOT-2025W46-A100-01">LOT-2025W46-A100-01</option>
+                            <option value="LOT-2025W46-V32-01">LOT-2025W46-V32-01</option>
+                        </optgroup>
+
+                    </select>
+                    <button type="submit" id="trace-query-btn"
+                        class="px-5 py-3 bg-blue-600 text-white font-semibold rounded-lg shadow-lg shadow-blue-500/30 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
+                        <i class="fas fa-search mr-2"></i> 查询
+                    </button>
+                </form>
+            </div>
+
+            <div id="trace-results-container" class="hidden flex-1 flex flex-col gap-6">
+
+                <div
+                    class="bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-6 rounded-lg shadow-xl fault-card">
+                    <h3 class="text-xl font-semibold mb-4 text-white">生产工序记录 (MES)</h3>
+                    <div id="trace-production-results" class="overflow-x-auto">
+                    </div>
+                </div>
+
+                <div
+                    class="bg-slate-700/60 backdrop-blur-sm border border-blue-600/30 p-6 rounded-lg shadow-xl fault-card">
+                    <h3 class="text-xl font-semibold mb-4 text-white">相关设备日志 (PdM)</h3>
+                    <div id="trace-device-logs-results" class="overflow-x-auto">
+                    </div>
+                </div>
+
+            </div>
+
+            <div id="trace-placeholder" class="flex-1 flex items-center justify-center text-gray-500 py-10 text-center">
+                <div>
+                    <i class="fas fa-box-open text-4xl"></i>
+                    <p class="mt-4">等待查询...</p>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <div id="report-modal"
+        class="fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center p-4 z-50 hidden">
+        <div
+            class="bg-slate-700 rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col border border-blue-500/30">
+            <header class="flex justify-between items-center p-4 border-b border-slate-600">
+                <h3 class="text-xl font-semibold text-white">故障报告详情</h3>
+                <button id="close-modal-btn" class="text-gray-400 hover:text-gray-200">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </header>
+            <main id="modal-body" class="p-6 overflow-y-auto text-gray-300">
+                <p>正在加载报告...</p>
+            </main>
+        </div>
+    </div>
+
+    <div id="fault-edit-modal"
+        class="fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center p-4 z-50 hidden">
+        <div
+            class="bg-slate-700 rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col border border-blue-500/30">
+            <header class="flex justify-between items-center p-4 border-b border-slate-600">
+                <h3 class="text-xl font-semibold text-white">编辑故障知识库</h3>
+                <button id="close-edit-modal-btn" class="text-gray-400 hover:text-gray-200">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </header>
+            <main id="edit-modal-body" class="p-6 overflow-y-auto text-gray-300">
+                <form id="fault-edit-form">
+                    <input type="hidden" id="edit-fault-key">
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300">故障编号 (Code)</label>
+                            <input type="text" id="edit-fault-code" readonly
+                                class="mt-1 block w-full px-3 py-2 bg-slate-800 border border-slate-600 text-gray-400 rounded-md">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300">故障名称 (Name)</label>
+                            <input type="text" id="edit-fault-name"
+                                class="mt-1 block w-full px-3 py-2 bg-slate-600 border border-slate-500 text-white rounded-md">
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-300">故障描述 (Description)</label>
+                        <textarea id="edit-fault-description" rows="4"
+                            class="mt-1 block w-full px-3 py-2 bg-slate-600 border border-slate-500 text-white rounded-md"
+                            placeholder="支持 HTML 标签，例如 <strong>...</strong>"></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-300">建议 (Suggestions)</label>
+                        <textarea id="edit-fault-suggestions" rows="8"
+                            class="mt-1 block w-full px-3 py-2 bg-slate-600 border border-slate-500 text-white rounded-md font-mono"
+                            placeholder="每行一条建议，支持 HTML 标签"></textarea>
+                    </div>
+                </form>
+            </main>
+            <footer class="p-4 border-t border-slate-600 bg-slate-700/50 text-right">
+                <button id="cancel-edit-btn"
+                    class="px-4 py-2 bg-slate-600 text-white rounded-md hover:bg-slate-500 mr-2">
+                    取消
+                </button>
+                <button id="save-edit-btn"
+                    class="px-4 py-2 bg-blue-600 text-white font-semibold rounded-md shadow-lg shadow-blue-500/30 hover:bg-blue-700">
+                    保存更改
+                </button>
+            </footer>
+        </div>
+    </div>
+
+    <div id="ack-feedback-modal"
+        class="fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center p-4 z-50 hidden">
+        <div
+            class="bg-slate-700 rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col border border-blue-500/30">
+            <header class="flex justify-between items-center p-4 border-b border-slate-600">
+                <h3 class="text-xl font-semibold text-white">故障确认与反馈</h3>
+                <button id="close-ack-modal-btn" class="text-gray-400 hover:text-gray-200">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </header>
+            <main class="p-6 overflow-y-auto text-gray-300">
+                <form id="ack-feedback-form">
+                    <input type="hidden" id="ack-modal-report-id">
+
+                    <div class="mb-4">
+                        <label for="ack-user-name" class="block text-sm font-medium text-gray-300">您的姓名/工号</label>
+                        <input type="text" id="ack-user-name"
+                            class="mt-1 block w-full px-3 py-2 bg-slate-600 border border-slate-500 text-white rounded-md"
+                            placeholder="请输入确认人工号或姓名">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-300">AI 诊断反馈</label>
+                        <div class="mt-2 space-y-2">
+                            <div class="flex items-center">
+                                <input id="feedback-accurate" name="feedback-type" type="radio" value="accurate"
+                                    class="h-4 w-4 text-blue-600 bg-slate-600 border-slate-500 focus:ring-blue-500"
+                                    checked>
+                                <label for="feedback-accurate" class="ml-3 block text-sm text-green-400 font-semibold">
+                                    <i class="fas fa-check-double mr-1"></i> AI 诊断准确
+                                </label>
+                            </div>
+                            <div class="flex items-center">
+                                <input id="feedback-misreport" name="feedback-type" type="radio" value="misreport"
+                                    class="h-4 w-4 text-blue-600 bg-slate-600 border-slate-500 focus:ring-blue-500">
+                                <label for="feedback-misreport"
+                                    class="ml-3 block text-sm text-yellow-400 font-semibold">
+                                    <i class="fas fa-edit mr-1"></i> AI 误报 (我来修正)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="ack-correction-details"
+                        class="hidden space-y-4 p-4 bg-slate-800/50 border border-slate-600 rounded-lg">
+                        <div class="flex-1">
+                            <label for="ack-corrected-fault-code" class="block text-sm font-medium text-gray-300">
+                                <span class="text-yellow-400">请选择正确的故障类型</span>
+                            </label>
+                            <select id="ack-corrected-fault-code"
+                                class="mt-1 block w-full px-3 py-2 bg-slate-600 border border-slate-500 text-white rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">-- 请选择 --</option>
+                            </select>
+                        </div>
+                        <div class="flex-1">
+                            <label for="ack-corrected-description" class="block text-sm font-medium text-gray-300">修正描述
+                                (可选)</label>
+                            <input type="text" id="ack-corrected-description"
+                                class="mt-1 block w-full px-3 py-2 bg-slate-600 border border-slate-500 text-white rounded-md"
+                                placeholder="例如：AI 报轴承，实际是地基松动">
+                        </div>
+                    </div>
+                </form>
+            </main>
+            <footer class="p-4 border-t border-slate-600 bg-slate-700/50 text-right">
+                <button id="cancel-ack-feedback-btn"
+                    class="px-4 py-2 bg-slate-600 text-white rounded-md hover:bg-slate-500 mr-2">
+                    取消
+                </button>
+                <button id="submit-ack-feedback-btn"
+                    class="px-4 py-2 bg-blue-600 text-white font-semibold rounded-md shadow-lg shadow-blue-500/30 hover:bg-blue-700">
+                    提交确认
+                </button>
+            </footer>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () { var o = document.getElementById('intro-overlay'); if (!o) return; setTimeout(function () { o.classList.add('fadeOut'); setTimeout(function () { if (o && o.parentNode) o.remove() }, 600) }, 2200) });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>设备全景概览 - 得鹿山智能运维</title>
+    <link href="/static/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/main.css" rel="stylesheet">
+    <script src="/static/js/tailwind.js" defer></script>
+    <script src="/static/js/socket.io.min.js"></script>
+    <style>
+        .device-card {
+            transition: all 0.3s ease;
+        }
+
+        .device-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.3);
+        }
+
+        .status-indicator {
+            height: 12px;
+            width: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .status-healthy {
+            background-color: #22c55e;
+            box-shadow: 0 0 10px #22c55e;
+        }
+
+        .status-alarm {
+            background-color: #ef4444;
+            box-shadow: 0 0 10px #ef4444;
+            animation: pulse-red 1.5s infinite;
+        }
+
+        .status-offline {
+            background-color: #64748b;
+        }
+
+        @keyframes pulse-red {
+            0% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+    </style>
+</head>
+
+<body class="flex h-screen bg-slate-800 text-gray-300 font-sans">
+
+    <!-- Sidebar (Consistent with logo.html) -->
+    <aside class="w-64 bg-slate-700 text-white flex flex-col p-4 shadow-lg border-r border-blue-500/20">
+        <div class="mb-6">
+            <img src="/static/得鹿山纯白.png" alt="得鹿山 AGENT Logo"
+                class="w-48 mx-auto hover:opacity-90 transition-opacity cursor-pointer"
+                onclick="window.location.href='/'">
+        </div>
+        <nav>
+            <ul id="sidebar-nav">
+                <li class="mb-2">
+                    <a href="/"
+                        class="flex items-center p-3 rounded-lg hover:bg-slate-600 transition-colors text-gray-300">
+                        <i class="fas fa-arrow-left w-6 text-center"></i>
+                        <span class="ml-3">返回主控台</span>
+                    </a>
+                </li>
+                <li class="mb-2">
+                    <a href="/workshop_overview"
+                        class="flex items-center p-3 rounded-lg hover:bg-slate-600 transition-colors text-gray-300">
+                        <i class="fas fa-building w-6 text-center"></i>
+                        <span class="ml-3">车间概览</span>
+                    </a>
+                </li>
+                <li class="mb-2 hidden">
+                    <a href="#"
+                        class="flex items-center p-3 rounded-lg bg-blue-600 text-white shadow-lg shadow-blue-500/30">
+                        <i class="fas fa-th-large w-6 text-center"></i>
+                        <span class="ml-3">设备缩略图</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        <div class="mt-auto text-center text-gray-400 text-sm">
+            <p>V4.3 (Overview)</p>
+            <p>&copy; 2025 实时系统</p>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-8 overflow-y-auto relative z-10">
+        <header class="mb-8 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-white mb-2">全厂设备健康概览</h1>
+                <p class="text-gray-400">实时监控多台关键设备的运行参数与健康状态</p>
+            </div>
+            <div class="flex items-center space-x-2">
+                <span class="text-sm text-gray-400">数据同步:</span>
+                <span id="sync-status"
+                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-900 text-green-200">
+                    <span class="w-2 h-2 mr-1 bg-green-400 rounded-full animate-pulse"></span> 实时连接
+                </span>
+            </div>
+        </header>
+
+        <!-- Grid Container -->
+        <div id="device-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <!-- Cards will be injected here by JS -->
+
+            <!-- Loading Placeholder -->
+            <div class="col-span-full text-center py-20 text-gray-500">
+                <i class="fas fa-circle-notch fa-spin text-4xl mb-4"></i>
+                <p>正在获取全厂设备数据...</p>
+            </div>
+        </div>
+
+        <!-- Add New Device Placeholder (Static) -->
+        <div
+            class="mt-6 border-2 border-dashed border-slate-600 rounded-xl p-6 text-center hover:border-blue-500 hover:bg-slate-700/30 transition-all cursor-pointer group">
+            <div
+                class="w-16 h-16 bg-slate-700 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:bg-blue-600 transition-colors">
+                <i class="fas fa-plus text-2xl text-gray-400 group-hover:text-white"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-gray-300 group-hover:text-white">接入新设备</h3>
+            <p class="text-sm text-gray-500 mt-2">点击配置传感器与通信协议</p>
+        </div>
+
+    </main>
+
+    <script>
+        const socket = io();
+        // Define the devices to show in the grid
+        const devices = [
+            'DLS-001', 'DLS-002', 'DLS-003',
+            'DLS-004', 'DLS-005', 'DLS-006', 'DLS-007', 'DLS-008'
+        ];
+        const apiStatusUrl = '/api/devices/status';
+
+        // Initialize Data Store
+        let deviceData = {};
+
+        async function fetchInitialData() {
+            try {
+                const response = await fetch(apiStatusUrl);
+                const data = await response.json();
+                deviceData = data;
+                renderGrid();
+            } catch (error) {
+                console.error('Failed to fetch initial status:', error);
+                document.getElementById('device-grid').innerHTML = `<div class="col-span-full text-center text-red-400">数据加载失败，请检查服务器连接</div>`;
+            }
+        }
+
+        function createCardHtml(devId, data) {
+            const isHealthy = data.status === 'healthy';
+            const statusClass = data.status === 'alarm' ? 'status-alarm' : (data.status === 'offline' ? 'status-offline' : 'status-healthy');
+            const statusText = data.status === 'alarm' ? '故障警报' : (data.status === 'offline' ? '离线' : '运行正常');
+            const statusColor = data.status === 'alarm' ? 'text-red-400' : (data.status === 'offline' ? 'text-gray-400' : 'text-green-400');
+            const bgGradient = data.status === 'alarm' ? 'bg-gradient-to-br from-slate-700 to-red-900/20 border-red-500/50' : 'bg-slate-700/60 border-blue-600/30';
+
+            const features = data.features || { RMS: 0, Kurtosis: 0, Temperature: 0, Voltage: 0 };
+
+            return `
+                <div class="device-card ${bgGradient} backdrop-blur-sm border p-6 rounded-xl shadow-xl relative overflow-hidden group">
+                     <!-- Top Bar -->
+                     <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <div class="flex items-center mb-1">
+                                <span class="status-indicator ${statusClass}"></span>
+                                <h3 class="text-xl font-bold text-white">${devId}</h3>
+                            </div>
+                            <p class="text-xs text-gray-400 uppercase tracking-wider">加工中心</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="block text-sm font-semibold ${statusColor}">${statusText}</span>
+                            <span class="text-xs text-gray-500">${data.prediction || 'Unknown'}</span>
+                        </div>
+                     </div>
+
+                     <!-- Metric Grid Removed as per request -->
+                     
+                     <!-- RUL Bar -->
+                     <div class="mt-4 pt-4 border-t border-slate-600/50">
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-gray-400">剩余寿命预测 (RUL)</span>
+                            <span class="text-white font-semibold">${data.rul ? Math.round(data.rul) : 'N/A'} <span class="text-gray-500 font-normal">周期</span></span>
+                        </div>
+                        <div class="w-full bg-slate-600 rounded-full h-2 overflow-hidden mb-3">
+                             <!-- Adjusted max scale to 350 for better visual range -->
+                            <div class="bg-blue-500 h-2 rounded-full" style="width: ${data.rul ? Math.min((data.rul / 350) * 100, 100) : 0}%"></div>
+                        </div>
+
+                         <div class="flex justify-between items-center text-xs bg-slate-800/30 p-2 rounded">
+                            <span class="text-gray-400"><i class="fas fa-history mr-1"></i>近七天故障数</span>
+                            <span class="text-orange-400 font-bold text-sm">${data.history_fault_count !== undefined ? data.history_fault_count : 0} 次</span>
+                        </div>
+                     </div>
+                     
+                     <!-- Overlay Action -->
+                     <div class="absolute inset-0 bg-slate-900/80 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                        <a href="/device_detail?device=${devId}" class="px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-full font-semibold shadow-lg transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                            查看详情
+                        </a>
+                     </div>
+                </div>
+            `;
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('device-grid');
+            let html = '';
+
+            // Fixed order
+            devices.forEach(devId => {
+                const data = deviceData[devId] || { status: 'offline' };
+                html += createCardHtml(devId, data);
+            });
+
+            grid.innerHTML = html;
+        }
+
+        // --- Socket Listeners ---
+        // 1. Listen for sensor/SVM data
+        socket.on('matlab_data', (data) => {
+            const devId = data.deviceID;
+            if (devices.includes(devId)) {
+                // Determine status logic similarly to Python backend
+                let status = 'healthy';
+                if (data.prediction !== 'Healthy') status = 'alarm';
+
+                deviceData[devId] = {
+                    ...deviceData[devId], // keep existing fields like rul if not in this packet
+                    status: status,
+                    features: data.features,
+                    prediction: data.prediction,
+                    fault_code: data.fault_code,
+                    history_fault_count: data.history_fault_count
+                };
+                renderGrid();
+            }
+        });
+
+        // 2. Listen for RUL data
+        socket.on('rul_prediction', (data) => {
+            const devId = data.device_id;
+            if (devices.includes(devId)) {
+                if (!deviceData[devId]) deviceData[devId] = {};
+                deviceData[devId].rul = data.rul;
+                renderGrid();
+            }
+        });
+
+        // Start
+        document.addEventListener('DOMContentLoaded', fetchInitialData);
+
+    </script>
+</body>
+
+</html>

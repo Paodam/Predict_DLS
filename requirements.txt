@@ -1,0 +1,13 @@
+
+Flask
+Flask-SocketIO
+numpy
+pandas
+scipy
+scikit-learn
+tensorflow
+joblib
+mysql-connector-python
+requests
+openpyxl
+influxdb-client
